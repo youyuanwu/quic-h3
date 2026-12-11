@@ -54,10 +54,14 @@ pub fn make_test_cert_rustls(
 }
 
 #[allow(deprecated)]
+fn ring_crypto_provider() -> rustls::crypto::CryptoProvider {
+    rustls::crypto::ring::default_provider()
+}
+
 pub fn try_setup_tracing() {
     // Install the rustls ring crypto provider for dquic compatibility
     // (dquic uses rustls 0.23+ which requires explicit provider setup).
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    let _ = ring_crypto_provider().install_default();
 
     let _ = tracing_subscriber::fmt()
         .with_max_level(tracing::Level::DEBUG)
@@ -176,35 +180,29 @@ mod danger {
     }
 }
 
-#[allow(deprecated)]
 pub fn make_danger_rustls_client_config() -> rustls::ClientConfig {
-    let mut tls_config = rustls::ClientConfig::builder_with_provider(
-        rustls::crypto::ring::default_provider().into(),
-    )
-    .with_safe_default_protocol_versions()
-    .unwrap()
-    .dangerous() // Do not verify server certs
-    .with_custom_certificate_verifier(Arc::new(crate::danger::NoCertificateVerification::new(
-        rustls::crypto::ring::default_provider(),
-    )))
-    .with_no_client_auth();
+    let mut tls_config = rustls::ClientConfig::builder_with_provider(ring_crypto_provider().into())
+        .with_safe_default_protocol_versions()
+        .unwrap()
+        .dangerous() // Do not verify server certs
+        .with_custom_certificate_verifier(Arc::new(crate::danger::NoCertificateVerification::new(
+            ring_crypto_provider(),
+        )))
+        .with_no_client_auth();
 
     tls_config.enable_early_data = true;
     tls_config.alpn_protocols = vec![b"h3".to_vec()];
     tls_config
 }
 
-#[allow(deprecated)]
 pub fn make_rustls_server_config() -> rustls::ServerConfig {
     let (cert, key) = crate::make_test_cert_rustls(vec!["localhost".to_string()]);
-    let mut tls_config = rustls::ServerConfig::builder_with_provider(
-        rustls::crypto::ring::default_provider().into(),
-    )
-    .with_safe_default_protocol_versions()
-    .unwrap()
-    .with_no_client_auth()
-    .with_single_cert(vec![cert.clone()], key.clone_key())
-    .unwrap();
+    let mut tls_config = rustls::ServerConfig::builder_with_provider(ring_crypto_provider().into())
+        .with_safe_default_protocol_versions()
+        .unwrap()
+        .with_no_client_auth()
+        .with_single_cert(vec![cert.clone()], key.clone_key())
+        .unwrap();
     tls_config.alpn_protocols = vec![b"h3".to_vec()];
     tls_config.max_early_data_size = u32::MAX;
     tls_config

@@ -53,6 +53,7 @@ pub fn make_test_cert_rustls(
     (cert, key)
 }
 
+#[allow(deprecated)]
 pub fn try_setup_tracing() {
     // Install the rustls ring crypto provider for dquic compatibility
     // (dquic uses rustls 0.23+ which requires explicit provider setup).
@@ -175,6 +176,7 @@ mod danger {
     }
 }
 
+#[allow(deprecated)]
 pub fn make_danger_rustls_client_config() -> rustls::ClientConfig {
     let mut tls_config = rustls::ClientConfig::builder_with_provider(
         rustls::crypto::ring::default_provider().into(),
@@ -192,6 +194,7 @@ pub fn make_danger_rustls_client_config() -> rustls::ClientConfig {
     tls_config
 }
 
+#[allow(deprecated)]
 pub fn make_rustls_server_config() -> rustls::ServerConfig {
     let (cert, key) = crate::make_test_cert_rustls(vec!["localhost".to_string()]);
     let mut tls_config = rustls::ServerConfig::builder_with_provider(
